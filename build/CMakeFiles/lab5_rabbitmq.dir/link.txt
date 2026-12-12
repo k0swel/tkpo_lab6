@@ -1,0 +1,2 @@
+/usr/bin/ar qc liblab5_rabbitmq.a CMakeFiles/lab5_rabbitmq.dir/rabbitmq/src/rabbitmq.cpp.o
+/usr/bin/ranlib liblab5_rabbitmq.a

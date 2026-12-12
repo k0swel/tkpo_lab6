@@ -1,0 +1,2 @@
+/usr/bin/ar qc liblab5_ev_loop.a CMakeFiles/lab5_ev_loop.dir/asyncio/asyncio.cpp.o
+/usr/bin/ranlib liblab5_ev_loop.a

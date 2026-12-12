@@ -1,0 +1,14 @@
+# Target labels
+ json-populate
+# Source files and their labels
+/home/k0swel/Desktop/lab6/build/_deps/json-subbuild/CMakeFiles/json-populate
+/home/k0swel/Desktop/lab6/build/_deps/json-subbuild/CMakeFiles/json-populate.rule
+/home/k0swel/Desktop/lab6/build/_deps/json-subbuild/CMakeFiles/json-populate-complete.rule
+/home/k0swel/Desktop/lab6/build/_deps/json-subbuild/json-populate-prefix/src/json-populate-stamp/json-populate-build.rule
+/home/k0swel/Desktop/lab6/build/_deps/json-subbuild/json-populate-prefix/src/json-populate-stamp/json-populate-configure.rule
+/home/k0swel/Desktop/lab6/build/_deps/json-subbuild/json-populate-prefix/src/json-populate-stamp/json-populate-download.rule
+/home/k0swel/Desktop/lab6/build/_deps/json-subbuild/json-populate-prefix/src/json-populate-stamp/json-populate-install.rule
+/home/k0swel/Desktop/lab6/build/_deps/json-subbuild/json-populate-prefix/src/json-populate-stamp/json-populate-mkdir.rule
+/home/k0swel/Desktop/lab6/build/_deps/json-subbuild/json-populate-prefix/src/json-populate-stamp/json-populate-patch.rule
+/home/k0swel/Desktop/lab6/build/_deps/json-subbuild/json-populate-prefix/src/json-populate-stamp/json-populate-test.rule
+/home/k0swel/Desktop/lab6/build/_deps/json-subbuild/json-populate-prefix/src/json-populate-stamp/json-populate-update.rule

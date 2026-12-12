@@ -1,0 +1,10 @@
+/home/k0swel/Desktop/lab6/build/CMakeFiles/CONSOLE_LIB.dir
+/home/k0swel/Desktop/lab6/build/CMakeFiles/lab5_ev_loop.dir
+/home/k0swel/Desktop/lab6/build/CMakeFiles/lab5_rabbitmq.dir
+/home/k0swel/Desktop/lab6/build/CMakeFiles/lab5_core.dir
+/home/k0swel/Desktop/lab6/build/CMakeFiles/lab5_app.dir
+/home/k0swel/Desktop/lab6/build/CMakeFiles/lab5.dir
+/home/k0swel/Desktop/lab6/build/CMakeFiles/edit_cache.dir
+/home/k0swel/Desktop/lab6/build/CMakeFiles/rebuild_cache.dir
+/home/k0swel/Desktop/lab6/build/_deps/json-build/CMakeFiles/edit_cache.dir
+/home/k0swel/Desktop/lab6/build/_deps/json-build/CMakeFiles/rebuild_cache.dir

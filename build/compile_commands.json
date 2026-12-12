@@ -1,0 +1,74 @@
+[
+{
+  "directory": "/home/k0swel/Desktop/lab6/build",
+  "command": "/usr/bin/c++  -I/home/k0swel/Desktop/lab6 -std=c++20 -o CMakeFiles/CONSOLE_LIB.dir/beautiful_console/console.cpp.o -c /home/k0swel/Desktop/lab6/beautiful_console/console.cpp",
+  "file": "/home/k0swel/Desktop/lab6/beautiful_console/console.cpp",
+  "output": "CMakeFiles/CONSOLE_LIB.dir/beautiful_console/console.cpp.o"
+},
+{
+  "directory": "/home/k0swel/Desktop/lab6/build",
+  "command": "/usr/bin/c++  -I/home/k0swel/Desktop/lab6 -std=c++20 -o CMakeFiles/lab5_ev_loop.dir/asyncio/asyncio.cpp.o -c /home/k0swel/Desktop/lab6/asyncio/asyncio.cpp",
+  "file": "/home/k0swel/Desktop/lab6/asyncio/asyncio.cpp",
+  "output": "CMakeFiles/lab5_ev_loop.dir/asyncio/asyncio.cpp.o"
+},
+{
+  "directory": "/home/k0swel/Desktop/lab6/build",
+  "command": "/usr/bin/c++  -I/home/k0swel/Desktop/lab6/build/_deps/json-src/include -std=c++20 -o CMakeFiles/lab5_rabbitmq.dir/rabbitmq/src/rabbitmq.cpp.o -c /home/k0swel/Desktop/lab6/rabbitmq/src/rabbitmq.cpp",
+  "file": "/home/k0swel/Desktop/lab6/rabbitmq/src/rabbitmq.cpp",
+  "output": "CMakeFiles/lab5_rabbitmq.dir/rabbitmq/src/rabbitmq.cpp.o"
+},
+{
+  "directory": "/home/k0swel/Desktop/lab6/build",
+  "command": "/usr/bin/c++  -I/home/k0swel/Desktop/lab6 -I/home/k0swel/Desktop/lab6/build/_deps/json-src/include -std=c++20 -o CMakeFiles/lab5_core.dir/phone/src/phone.cpp.o -c /home/k0swel/Desktop/lab6/phone/src/phone.cpp",
+  "file": "/home/k0swel/Desktop/lab6/phone/src/phone.cpp",
+  "output": "CMakeFiles/lab5_core.dir/phone/src/phone.cpp.o"
+},
+{
+  "directory": "/home/k0swel/Desktop/lab6/build",
+  "command": "/usr/bin/c++  -I/home/k0swel/Desktop/lab6 -I/home/k0swel/Desktop/lab6/build/_deps/json-src/include -std=c++20 -o CMakeFiles/lab5_core.dir/phone/src/repository/phone_repository.cpp.o -c /home/k0swel/Desktop/lab6/phone/src/repository/phone_repository.cpp",
+  "file": "/home/k0swel/Desktop/lab6/phone/src/repository/phone_repository.cpp",
+  "output": "CMakeFiles/lab5_core.dir/phone/src/repository/phone_repository.cpp.o"
+},
+{
+  "directory": "/home/k0swel/Desktop/lab6/build",
+  "command": "/usr/bin/c++  -I/home/k0swel/Desktop/lab6 -I/home/k0swel/Desktop/lab6/build/_deps/json-src/include -std=c++20 -o CMakeFiles/lab5_core.dir/phone/src/states/blocked_state.cpp.o -c /home/k0swel/Desktop/lab6/phone/src/states/blocked_state.cpp",
+  "file": "/home/k0swel/Desktop/lab6/phone/src/states/blocked_state.cpp",
+  "output": "CMakeFiles/lab5_core.dir/phone/src/states/blocked_state.cpp.o"
+},
+{
+  "directory": "/home/k0swel/Desktop/lab6/build",
+  "command": "/usr/bin/c++  -I/home/k0swel/Desktop/lab6 -I/home/k0swel/Desktop/lab6/build/_deps/json-src/include -std=c++20 -o CMakeFiles/lab5_core.dir/phone/src/states/idle.cpp.o -c /home/k0swel/Desktop/lab6/phone/src/states/idle.cpp",
+  "file": "/home/k0swel/Desktop/lab6/phone/src/states/idle.cpp",
+  "output": "CMakeFiles/lab5_core.dir/phone/src/states/idle.cpp.o"
+},
+{
+  "directory": "/home/k0swel/Desktop/lab6/build",
+  "command": "/usr/bin/c++  -I/home/k0swel/Desktop/lab6 -I/home/k0swel/Desktop/lab6/build/_deps/json-src/include -std=c++20 -o CMakeFiles/lab5_core.dir/phone/src/states/calling_state.cpp.o -c /home/k0swel/Desktop/lab6/phone/src/states/calling_state.cpp",
+  "file": "/home/k0swel/Desktop/lab6/phone/src/states/calling_state.cpp",
+  "output": "CMakeFiles/lab5_core.dir/phone/src/states/calling_state.cpp.o"
+},
+{
+  "directory": "/home/k0swel/Desktop/lab6/build",
+  "command": "/usr/bin/c++  -I/home/k0swel/Desktop/lab6 -I/home/k0swel/Desktop/lab6/build/_deps/json-src/include -std=c++20 -o CMakeFiles/lab5_core.dir/phone/src/states/ringing_state.cpp.o -c /home/k0swel/Desktop/lab6/phone/src/states/ringing_state.cpp",
+  "file": "/home/k0swel/Desktop/lab6/phone/src/states/ringing_state.cpp",
+  "output": "CMakeFiles/lab5_core.dir/phone/src/states/ringing_state.cpp.o"
+},
+{
+  "directory": "/home/k0swel/Desktop/lab6/build",
+  "command": "/usr/bin/c++  -I/home/k0swel/Desktop/lab6 -I/home/k0swel/Desktop/lab6/build/_deps/json-src/include -std=c++20 -o CMakeFiles/lab5_core.dir/phone/src/states/talikng_state.cpp.o -c /home/k0swel/Desktop/lab6/phone/src/states/talikng_state.cpp",
+  "file": "/home/k0swel/Desktop/lab6/phone/src/states/talikng_state.cpp",
+  "output": "CMakeFiles/lab5_core.dir/phone/src/states/talikng_state.cpp.o"
+},
+{
+  "directory": "/home/k0swel/Desktop/lab6/build",
+  "command": "/usr/bin/c++  -I/home/k0swel/Desktop/lab6 -I/home/k0swel/Desktop/lab6/build/_deps/json-src/include -std=c++20 -o CMakeFiles/lab5_app.dir/application/src/application.cpp.o -c /home/k0swel/Desktop/lab6/application/src/application.cpp",
+  "file": "/home/k0swel/Desktop/lab6/application/src/application.cpp",
+  "output": "CMakeFiles/lab5_app.dir/application/src/application.cpp.o"
+},
+{
+  "directory": "/home/k0swel/Desktop/lab6/build",
+  "command": "/usr/bin/c++  -I/home/k0swel/Desktop/lab6 -I/home/k0swel/Desktop/lab6/build/_deps/json-src/include -std=c++20 -o CMakeFiles/lab5.dir/main.cpp.o -c /home/k0swel/Desktop/lab6/main.cpp",
+  "file": "/home/k0swel/Desktop/lab6/main.cpp",
+  "output": "CMakeFiles/lab5.dir/main.cpp.o"
+}
+]

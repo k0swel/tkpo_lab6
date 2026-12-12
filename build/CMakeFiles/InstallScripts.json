@@ -1,0 +1,8 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/k0swel/Desktop/lab6/build/cmake_install.cmake",
+		"/home/k0swel/Desktop/lab6/build/_deps/json-build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

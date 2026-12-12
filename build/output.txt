@@ -1,0 +1,1980 @@
+===../beautiful_console/console.hpp===
+#ifndef LAB5_CONSOLE_HPP
+#define LAB5_CONSOLE_HPP
+#include <iostream>
+#include <mutex>
+#include <string>
+#include "../observer/observer.hpp"
+#include "../phone/include/phone.hpp"
+enum class ConsoleViewerColor { DEFAULT, WHITE, BLUE, RED, GREEN, YELLOW };
+class ConsoleViewer: public  Observer {
+public:
+    ConsoleViewer(PhoneModel* entity);
+    ConsoleViewer& ToForeground(ConsoleViewerColor color);
+    void PrintText(std::string text);
+    void PrintText(std::string text, bool without_new_line);
+    void PrintError(std::string text);
+    void PrintError(std::string text, bool without_new_line);
+    void PrintDebug(std::string text);
+    std::string Read(std::string text);
+    void SetModel(PhoneModel* model);
+    void update(const Message& msg) override;
+private:
+    void _print_console(std::string text, bool without_new_line);
+    void _print_error(std::string text, bool without_new_line);
+    ConsoleViewerColor foreground_color{ConsoleViewerColor::DEFAULT};
+    std::mutex _mtx;
+    PhoneModel* _model;
+};
+#endif
+===../beautiful_console/console.cpp===
+#include "./console.hpp"
+#include "utils/color.hpp" // Подключаем библиотеку colors.hpp
+#include <thread>
+#include <string>
+#include <limits>
+
+using str = std::string;
+ConsoleViewer& ConsoleViewer::ToForeground(ConsoleViewerColor color) {
+    this->foreground_color = color;
+    return *this;
+}
+
+void ConsoleViewer::_print_console(std::string text, bool without_new_line) {
+    switch (foreground_color) {
+        case ConsoleViewerColor::DEFAULT:
+            std::cout << text << (without_new_line ? "" : "\n");
+            break;
+        case ConsoleViewerColor::WHITE:
+            std::cout << colors::white << text << (without_new_line ? "" : "\n") << colors::reset;
+            break;
+        case ConsoleViewerColor::BLUE:
+            std::cout << colors::blue << text << (without_new_line ? "" : "\n") << colors::reset;
+            break;
+        case ConsoleViewerColor::RED:
+            std::cout << colors::red << text << (without_new_line ? "" : "\n") << colors::reset;
+            break;
+        case ConsoleViewerColor::GREEN:
+            std::cout << colors::green << text << (without_new_line ? "" : "\n") << colors::reset;
+            break;
+        case ConsoleViewerColor::YELLOW:
+            std::cout << colors::yellow << text << (without_new_line ? "" : "\n") << colors::reset;
+            break;
+        default:
+            std::cout << text << (without_new_line ? "" : "\n");
+            break;
+    }
+    this->foreground_color = ConsoleViewerColor::DEFAULT;
+}
+
+
+void ConsoleViewer::_print_error(std::string text, bool without_new_line) {
+    switch (foreground_color) {
+        case ConsoleViewerColor::DEFAULT:
+            // Для цвета по умолчанию просто выводим текст.
+            // Манипулятор colors::reset не обязателен, но можно добавить для единообразия.
+            std::cerr << text << (without_new_line ? "" : "\n");
+            break;
+        case ConsoleViewerColor::WHITE:
+            std::cerr << colors::white << text << (without_new_line ? "" : "\n") << colors::reset;
+            break;
+        case ConsoleViewerColor::BLUE:
+            std::cerr << colors::blue << text << (without_new_line ? "" : "\n") << colors::reset;
+            break;
+        case ConsoleViewerColor::RED:
+            std::cerr << colors::red << text << (without_new_line ? "" : "\n") << colors::reset;
+            break;
+        case ConsoleViewerColor::GREEN:
+            std::cerr << colors::green << text << (without_new_line ? "" : "\n") << colors::reset;
+            break;
+        case ConsoleViewerColor::YELLOW:
+            std::cerr << colors::yellow << text << (without_new_line ? "" : "\n") << colors::reset;
+            break;
+        default:
+            std::cerr << text << (without_new_line ? "" : "\n");
+            break;
+    }
+    // Сброс состояния цвета после вывода, чтобы он не влиял на следующий вывод.
+    this->foreground_color = ConsoleViewerColor::DEFAULT;
+}
+
+long print_time() {
+    auto now = std::chrono::system_clock::now();
+// Получаем общее количество наносекунд с эпохи (обычно 1970-01-01 UTC)
+auto nanos = std::chrono::duration_cast<std::chrono::nanoseconds>(
+    now.time_since_epoch()
+).count();
+    return nanos;
+}
+
+void ConsoleViewer::PrintDebug(std::string text) {
+    #ifdef DEBUG
+    PrintText(" [DEBUG] " + text);
+    #endif
+}
+void ConsoleViewer::PrintText(std::string text) {
+    std::lock_guard<std::mutex> mutex(_mtx);
+    #ifdef DEBUG
+    ToForeground(ConsoleViewerColor::GREEN)._print_console(str("[thread_id = ") + std::to_string(gettid()) + "; ", true);
+    ToForeground(ConsoleViewerColor::GREEN)._print_console(str("timestamp_ns = ") + std::to_string(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count()) + str("] "), true);
+    #endif
+    _print_console(text, false);
+}
+
+void ConsoleViewer::PrintText(std::string text, bool without_new_line) {
+    std::lock_guard<std::mutex> mutex(_mtx);
+    _print_console(text, without_new_line);
+}
+
+std::string ConsoleViewer::Read(std::string text) {
+    {
+        #ifdef DEBUG
+        ToForeground(ConsoleViewerColor::RED)._print_console(str("[thread_id = ") + std::to_string(gettid()) + "; ", true);
+        ToForeground(ConsoleViewerColor::RED)._print_console(str("timestamp_ns = ") + std::to_string(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count()) + str("] "), true);
+        #endif
+        _print_console(text + ": ", true);
+    }
+    std::string input;
+    if (!std::getline(std::cin, input)) return {};
+    return input;
+}
+
+
+void ConsoleViewer::PrintError(std::string text) {
+    std::lock_guard<std::mutex> mutex(_mtx);
+    #ifdef DEBUG
+    ToForeground(ConsoleViewerColor::RED)._print_error(str("[thread_id = ") + std::to_string(gettid()) + "; ", true);
+    ToForeground(ConsoleViewerColor::RED)._print_error(str("timestamp_ns = ") + std::to_string(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count()) + str("] "), true);
+    #endif
+    ToForeground(ConsoleViewerColor::RED)._print_error("[ERROR] ", 1);
+    ToForeground(ConsoleViewerColor::WHITE)._print_error(text, 0);
+}
+
+void ConsoleViewer::PrintError(std::string text, bool without_new_line) {
+    std::lock_guard<std::mutex> mutex(_mtx);
+    _print_error("[ERROR] " + text, without_new_line);
+}
+
+ConsoleViewer::ConsoleViewer(PhoneModel* entity) : _model(entity) {
+    if (_model) _model->addObserver(this);
+}
+void ConsoleViewer::update(const Message& msg) {
+    auto callback_fn = [](const Message& message) {
+            if (message.point == Person::ME) {
+                console.PrintText("[Вы]: " + message.text);
+            } else {
+                const str peer_number = message.number;
+                console.PrintText("[" + peer_number + "]: " + message.text);
+            }
+        };
+    callback_fn(msg);
+}
+
+void ConsoleViewer::SetModel(PhoneModel* model) {
+    _model = model;
+    if (_model) _model->addObserver(this);
+}
+===../beautiful_console/utils/color.hpp===
+#ifndef LAB5_CONSOLE_COLORS_HPP
+#define LAB5_CONSOLE_COLORS_HPP
+#include <string>
+namespace colors {
+inline const std::string reset = "\033[0m";
+inline const std::string white = "\033[37m";
+inline const std::string blue = "\033[34m";
+inline const std::string red = "\033[31m";
+inline const std::string green = "\033[32m";
+inline const std::string yellow = "\033[33m";
+}
+#endif
+===../observer/observer.hpp===
+#ifndef H_OBSERVER_HPP
+#define H_OBSERVER_HPP
+
+#include <vector>
+#include <cstddef>
+#include "../utils/uuid.h"
+
+using UUID = std::string;
+struct Message;
+
+class Observer {
+public:
+    Observer() { this->id = utils::GenerateUUID(); }
+    virtual void update(const Message& msg) = 0;
+    virtual ~Observer() = default;
+    UUID GetUUID() { return this->id; }
+private:
+    UUID id;
+};
+
+class Observable {
+public:
+    virtual void addObserver(Observer* entity) {
+        _observers.push_back(entity);
+    }
+
+    virtual void toNotify(const Message& msg) {
+        for (auto* obs : _observers) {
+            if (obs) obs->update(msg);
+        }
+    }
+
+    virtual ~Observable() = default;
+
+protected:
+    std::vector<Observer*> _observers;
+};
+
+#endif===../main.cpp===
+#include "application/include/application.hpp"
+
+int main() {
+    Application::run();
+    return 0;
+}
+===../rabbitmq/include/rabbitmq.hpp===
+#ifndef H_RABBITMQ
+#define H_RABBITMQ
+#include <string>
+#include <memory>
+#include <utility>
+#include <amqpcpp.h>
+#include <amqpcpp/libev.h>    
+#include "../include/errors.hpp"    
+#include <stdexcept>
+#include "ev.h"
+#include <atomic>
+#include "../../asyncio/include/asyncio.hpp"
+#define RABBITMQ_SERVICE_QUEUE "k0swel_ping_queue"
+#define AMPQ_DIRECT "amq.direct"
+#define AMPQ_BIND_NAME(x) (x)
+
+
+struct ResultOfAMPQOps {
+    bool status;
+    const std::string error_if_false;
+};
+
+class Asyncio;
+using str = std::string;
+
+
+class RabbitMQClient {
+public:
+    RabbitMQClient(const str& uri, Asyncio* asyncio);
+
+    bool pingSync();
+    // проверка наличия L4 связи с брокером
+    void pingAsync(AMQP::SuccessCallback& on_success, const AMQP::ErrorCallback& on_failure) noexcept;
+    bool pingQueueSync(str queue_name) noexcept(false);
+    void pingQueueAsync(str queue_name, AMQP::SuccessCallback f1, AMQP::ErrorCallback f2) noexcept(false);
+
+    std::shared_ptr<AMQP::TcpChannel> GetChannel();
+    
+    bool sendMessageToQueueSync(str text, const str& queue_name) noexcept(false);
+    std::shared_ptr<AMQP::TcpChannel> GetConsumerChannel();
+    void DeclareQueue(str queue_name, int flags) noexcept(false);
+    template<typename onMessage, typename onError, typename onSuccess>
+    void StartConsumeRoutine(
+        str queue,
+        onMessage&& message_callback,
+        onError&& error_callback,
+        onSuccess&& success_callback
+    ) {
+        auto consume_channel = this->GetConsumerChannel();
+
+        auto message = std::forward<onMessage>(message_callback);
+        auto error = std::forward<onError>(error_callback);
+        auto success = std::forward<onSuccess>(success_callback);
+        this->asyncio->runTaskAsync([
+            consume_channel,
+            queue = std::move(queue),
+            message = std::move(message),
+            error = std::move(error),
+            success = std::move(success)
+        ]() mutable {
+
+            auto& consumer = consume_channel->consume(queue);
+            consumer.onError(std::move(error));
+            consumer.onMessage(std::move(message));
+            consumer.onSuccess(std::move(success));
+            
+        }, "RabbitMQClient::StartConsumeRoutine");
+    }
+    private:
+    void _create_queue(str queue_name, int flags) noexcept(false);
+    AMQP::DeferredQueue& _create_queue_async(str queue_name, int flags);
+    str _bind_queue(str exchange_name, str queue_name) noexcept(false);
+    void _bind_queue_async(str exchange_name, str queue_name, AMQP::SuccessCallback&& fn1, AMQP::ErrorCallback&& fn2);
+    bool _produce_message_json(str text, str routing_key, str exchange);
+    void _throwable_deferred_function(
+    AMQP::Deferred& deferred,
+    std::shared_ptr<std::promise<ResultOfAMPQOps>> promise,
+    std::string what);
+
+
+    AMQP::LibEvHandler handler;
+    std::shared_ptr<AMQP::TcpConnection> connection;
+    std::shared_ptr<AMQP::TcpChannel> channel;
+    std::shared_ptr<AMQP::TcpChannel> consumer_channel;
+    Asyncio* asyncio = nullptr;
+    std::atomic<bool> channel_is_dead = true;
+    std::atomic<bool> channel_consumer_is_dead = true;
+};
+#endif===../rabbitmq/include/errors.hpp===
+#ifndef H_RABBITMQ_ERRORS
+#define H_RABBITMQ_ERRORS
+#include <stdexcept>
+
+namespace RabbitMQErrors {
+    class QueueDoesNotExists: public std::logic_error {
+    public:
+        QueueDoesNotExists(const std::string& text): std::logic_error(text) {};
+    };
+    class QueueAlreadyExists: public std::logic_error {
+    public:
+        QueueAlreadyExists(const std::string& text): std::logic_error(text) {};
+    };
+    class EchangeDoesNotExists: public std::logic_error {
+    public:
+        EchangeDoesNotExists(const std::string& text): std::logic_error(text) {};
+    };
+    class ImpossibleBindQueue: public std::logic_error {
+    public:
+        ImpossibleBindQueue(const std::string& text): std::logic_error(text) {};
+    };
+    class DeprecatedFeature: public std::logic_error {
+    public:
+        DeprecatedFeature(const std::string& text): std::logic_error(text) {};
+    };
+    class UnknownError: public std::logic_error {
+    public:
+        UnknownError(const std::string& text): std::logic_error(text) {};
+    };
+};
+
+#endif
+===../rabbitmq/src/rabbitmq.cpp===
+#include <string>
+#include <memory>
+#include <chrono>
+#include <future>
+#include <cstdio>
+
+#include "../include/rabbitmq.hpp"
+#include "ev.h"
+#include "../../asyncio/include/asyncio.hpp"
+#include <nlohmann/json.hpp>
+#include <thread>
+#include <utility>
+#include <stdexcept>
+#include "../../beautiful_console/console.hpp"
+#include "../../phone/include/repository/phone_repository.hpp"
+#define HOST "10.0.0.2"
+#define PORT "5672"
+
+#define STRINGIFY_IMPL(x) #x
+#define STRINGIFY(x) STRINGIFY_IMPL(x)
+
+#define AMPQ_WAIT_TIMEOUT_SECONDS 5
+
+//extern ConsoleViewer console;
+//extern PhoneRepository repository;
+extern Asyncio loop;
+
+void throw_errors(std::string err_text, std::string info) {
+    if (err_text.find("NOT_FOUND") != std::string::npos && err_text.find("queue") != std::string::npos) {
+        std::string error_text = "A queue " + info + " does not exists (404)";
+        throw RabbitMQErrors::QueueDoesNotExists(error_text);
+    }
+    if (err_text.find("NOT_FOUND") != std::string::npos && err_text.find("exchange") != std::string::npos) {
+        std::string error_text = "A exchange " + info + " does not exists (404)";
+        throw RabbitMQErrors::EchangeDoesNotExists(error_text);
+    }
+    if (err_text.find("deprecated") != std::string::npos) {
+        std::string error_text = "Deprecated feature (" + info + ")";
+        throw RabbitMQErrors::DeprecatedFeature(error_text);
+    }
+    else {
+        std::string error_text = err_text + "( " + info + " ) ";
+        throw RabbitMQErrors::UnknownError(error_text);
+    }
+}
+
+
+
+// функцию безопасно вызывать из основного потока
+void RabbitMQClient::_throwable_deferred_function(
+    AMQP::Deferred& deferred,
+    std::shared_ptr<std::promise<ResultOfAMPQOps>> promise,
+    std::string what)
+{
+    deferred
+        .onSuccess([promise]() {
+            promise->set_value(
+                ResultOfAMPQOps{.status = true}
+            );
+        })
+        .onError([promise, what](const char* msg) {
+            std::string error_msg =
+                "[amqp " + what + "] " + msg + "\n";
+
+            promise->set_value(
+                ResultOfAMPQOps{
+                    .status = false,
+                    .error_if_false = error_msg
+                }
+            );
+        });
+}
+
+
+// функцию можно вызывать из любого потока
+std::shared_ptr<AMQP::TcpChannel> RabbitMQClient::GetChannel() {
+    return asyncio->runTaskSync([this]() -> std::shared_ptr<AMQP::TcpChannel> {
+        if (!channel_is_dead.load() && channel) return channel;
+
+        auto stale_channel = std::move(channel);
+        channel.reset();
+        (void)stale_channel; 
+
+        auto created = std::make_shared<AMQP::TcpChannel>(connection.get());
+        channel = created;
+        const std::weak_ptr<AMQP::TcpChannel> weak_channel = created;
+
+        created->onError([this, weak_channel](const char* msg) {
+            auto failed = weak_channel.lock();
+            // Callback старого канала не должен инвалидировать новый.
+            if (failed && channel == failed) {
+                channel_is_dead.store(true);
+                console.PrintError("Ошибка канала: " + std::string(msg));
+            }
+        });
+        created->onReady([this, weak_channel]() {
+            auto ready = weak_channel.lock();
+            if (ready && channel == ready) channel_is_dead.store(false);
+        });
+
+        channel_is_dead.store(false);
+        return created;
+    }, "GetChannel()");
+}
+
+std::shared_ptr<AMQP::TcpChannel> RabbitMQClient::GetConsumerChannel() {
+    return asyncio->runTaskSync([this]() -> std::shared_ptr<AMQP::TcpChannel> {
+        if (!channel_consumer_is_dead.load() && consumer_channel) return consumer_channel;
+
+        auto stale_channel = std::move(consumer_channel);
+        consumer_channel.reset();
+        (void)stale_channel; // удерживаем старый объект до конца задачи event loop
+
+        auto created = std::make_shared<AMQP::TcpChannel>(connection.get());
+        consumer_channel = created;
+        const std::weak_ptr<AMQP::TcpChannel> weak_channel = created;
+
+        created->onError([this, weak_channel](const char* msg) {
+            auto failed = weak_channel.lock();
+            if (failed && consumer_channel == failed) {
+                channel_consumer_is_dead.store(true);
+                console.PrintError("Ошибка consumer-канала: " + std::string(msg));
+            }
+        });
+        created->onReady([this, weak_channel]() {
+            auto ready = weak_channel.lock();
+            if (ready && consumer_channel == ready) channel_consumer_is_dead.store(false);
+        });
+
+        channel_consumer_is_dead.store(false);
+        return created;
+    }, "GetConsumerChannel()");
+}
+
+// функцию безопасно вызывать из основного потока
+bool RabbitMQClient::sendMessageToQueueSync(str text, const str& queue_name) {
+    try {
+        return _produce_message_json(std::move(text), queue_name, AMPQ_DIRECT);
+    } catch (const RabbitMQErrors::QueueDoesNotExists&) {
+        _create_queue(queue_name, AMQP::autodelete | AMQP::durable);
+        _bind_queue(AMPQ_DIRECT, queue_name);
+        return _produce_message_json(std::move(text), queue_name, AMPQ_DIRECT);
+    }
+}
+
+// функцию безопасно вызывать из основного потока
+void RabbitMQClient::_create_queue(str queue_name, int flags)
+{
+    if (asyncio->isAsyncioThread()) throw std::logic_error("_create_queue cannot wait inside the event-loop thread");
+    auto channel = GetChannel();
+
+    if (!channel)
+        throw std::runtime_error("Channel is nullptr");
+
+    auto promise =
+        std::make_shared<std::promise<ResultOfAMPQOps>>();
+
+    auto future = promise->get_future();
+    if (!loop.isAsyncioThread()) {
+        loop.runTaskSync(
+            [this, channel, queue_name, flags, promise]() {
+                auto& deferred =
+                    channel->declareQueue(queue_name, flags);
+                _throwable_deferred_function(
+                    deferred,
+                    promise,
+                    "_create_queue"
+                );
+            },
+            "_create_queue"
+        );
+    }
+    // else {
+    //     [this, channel, queue_name, flags, promise]() {
+    //             auto& deferred =
+    //                 channel->declareQueue(queue_name, flags);
+    //             _throwable_deferred_function(
+    //                 deferred,
+    //                 promise,
+    //                 "_create_queue"
+    //             );
+    //         }();
+    // }
+
+    if (future.wait_for(std::chrono::seconds(AMPQ_WAIT_TIMEOUT_SECONDS)) != std::future_status::ready)
+        throw std::runtime_error("Timeout while declaring queue " + queue_name);
+    auto result = future.get();
+
+    if (!result.status)
+        throw_errors(result.error_if_false, queue_name);
+}
+// функцию безопасно вызывать из основного потока
+str RabbitMQClient::_bind_queue(str exchange_name, str queue_name) noexcept(false) {
+    if (asyncio->isAsyncioThread()) throw std::logic_error("_bind_queue cannot wait inside the event-loop thread");
+    auto channel = GetChannel();
+    const str routing_key = AMPQ_BIND_NAME(queue_name);
+    auto promise = std::make_shared<std::promise<ResultOfAMPQOps>>();
+    auto future = promise->get_future();
+    asyncio->runTaskSync([this, channel, exchange_name, queue_name, routing_key, promise]() {
+        auto& deferred = channel->bindQueue(exchange_name, queue_name, routing_key);
+        _throwable_deferred_function(deferred, promise, "_bind_queue");
+    }, "_bind_queue");
+    if (future.wait_for(std::chrono::seconds(AMPQ_WAIT_TIMEOUT_SECONDS)) != std::future_status::ready)
+        throw std::runtime_error("Timeout while binding queue " + queue_name);
+    const auto result = future.get();
+    if (!result.status) throw_errors(result.error_if_false, queue_name);
+    return routing_key;
+}
+
+// функцию безопасно вызывать из основного потока
+void RabbitMQClient::_bind_queue_async(str exchange_name, str queue_name, AMQP::SuccessCallback&& fn1, AMQP::ErrorCallback&& fn2) {
+    auto channel = GetChannel();
+    loop.runTaskAsync([this, exchange_name, queue_name, channel, fn1 = std::move(fn1), fn2 = std::move(fn2)]() mutable {
+    str routing_key = AMPQ_BIND_NAME(queue_name);
+    channel->bindQueue(exchange_name, queue_name, routing_key).onError(fn2).onSuccess(fn1);
+    }, "RabbitMQClient::_bind_queue_async");
+}
+
+// функцию безопасно вызывать из основного потока
+bool RabbitMQClient::_produce_message_json(str text, str routing_key, str exchange) {
+    auto channel = GetChannel();
+    auto message = std::make_shared<AMQP::Envelope>(text.c_str(), text.size());
+    message->setContentType("application/json");
+    return asyncio->runTaskSync([channel, message, routing_key = std::move(routing_key), exchange = std::move(exchange)]() {
+        return channel->publish(exchange, routing_key, *message, 0);
+    }, "_produce_message_json()");
+}
+
+static struct ev_loop* checked_loop(Asyncio* ptr) {
+    if (!ptr) throw std::invalid_argument("asyncio is null");
+    return ptr->get_ev_loop();
+}
+
+RabbitMQClient::RabbitMQClient(const std::string& uri, Asyncio* asyncio)
+    : handler(checked_loop(asyncio)), asyncio(asyncio)
+{
+    AMQP::Address address(uri);   // может бросить при некорректном uri
+
+    this->connection = asyncio->runTaskSync([&]() {
+            return std::make_shared<AMQP::TcpConnection>(&handler, address);
+    }, "RabbitMQClient()");
+    GetChannel();
+    GetConsumerChannel();
+}
+
+bool RabbitMQClient::pingSync() {
+    if (asyncio->isAsyncioThread())
+        throw std::logic_error("pingSync cannot wait inside the event-loop thread");
+
+    auto active_channel = GetChannel();
+    auto promise = std::make_shared<std::promise<ResultOfAMPQOps>>();
+    auto future = promise->get_future();
+
+    asyncio->runTaskSync([this, active_channel, promise]() {
+        auto& deferred = active_channel->declareQueue(
+            RABBITMQ_SERVICE_QUEUE,
+            AMQP::autodelete | AMQP::exclusive
+        );
+        _throwable_deferred_function(deferred, promise, "pingSync");
+    }, "pingSync");
+
+    if (future.wait_for(std::chrono::seconds(AMPQ_WAIT_TIMEOUT_SECONDS)) != std::future_status::ready)
+        throw std::runtime_error("Timeout while pinging RabbitMQ");
+
+    const auto result = future.get();
+    if (!result.status) {
+        throw_errors(result.error_if_false, "pingSync()");
+        return false;
+    }
+    return true;
+}
+
+// ФУНКЦИЮ НЕБЕЗПОАСНО ВЫЗЫВАТЬ ИЗ ОСНОВНОГО ПОТОКА
+AMQP::DeferredQueue& RabbitMQClient::_create_queue_async(str queue_name, int flags) {
+    // Вызывается из event loop; GetChannel() в этом потоке выполняется inline.
+    auto active_channel = GetChannel();
+    return active_channel->declareQueue(queue_name, flags);
+}
+
+// функцию безопасно вызывать из основного потока
+void RabbitMQClient::pingQueueAsync(str queue_name, AMQP::SuccessCallback f1, AMQP::ErrorCallback f2) noexcept(false) {
+            #define PASSIVE_FLAG AMQP::passive
+        loop.runTaskAsync([queue_name, f1 = std::move(f1), f2 = std::move(f2), this]() {
+            this->_create_queue_async(queue_name, PASSIVE_FLAG).onSuccess(f1).onError(f2); }, "RabbitMQClient::pingQueueAsync");
+        #undef PASSIVE_FLAG
+}
+// функцию безопасно вызывать из основного потока
+bool RabbitMQClient::pingQueueSync(str queue_name) noexcept(false) {
+    try {
+            #define PASSIVE_FLAG AMQP::passive
+            this->_create_queue(queue_name, PASSIVE_FLAG);
+            #undef PASSIVE_FLAG
+        }
+        catch (const RabbitMQErrors::QueueDoesNotExists&) {
+            channel_is_dead.store(true);
+            return false;
+        }
+        return true;
+        
+}
+// функцию безопасно вызывать из основного потока
+void RabbitMQClient::pingAsync(AMQP::SuccessCallback& on_success, const AMQP::ErrorCallback& on_failure) noexcept {
+    loop.runTaskAsync([this, on_success, on_failure]() { this->_create_queue_async(RABBITMQ_SERVICE_QUEUE, AMQP::autodelete | AMQP::exclusive)
+        .onSuccess(on_success)
+        .onError(on_failure);
+    }, "RabbitMQClient::pingAsync()");
+}
+// функцию НУЖНО вызывать из основного потока
+void RabbitMQClient::DeclareQueue(str queue_name, int flags) noexcept(false) {
+    bool is_exists = pingQueueSync(queue_name);
+    if (is_exists) {
+        throw RabbitMQErrors::QueueAlreadyExists("A queue" + queue_name + "already exists");
+    }
+    _create_queue(queue_name, flags); // throwable
+    _bind_queue(AMPQ_DIRECT, queue_name); // throwable
+}
+
+// sendMessageToQueueSync
+// pingQueueSync
+// DeclareQueue===../application/include/application.hpp===
+#ifndef H_APPLICATION
+#define H_APPLICATION
+
+enum class ACTIONS {
+    TO_CALL,
+    TO_WAIT_INCOMING_EVENT,
+    TOP_UP_BALANCE,
+    CONFIGURE_DEVICE,
+    PRINT_CONFIGURATION,
+    OPEN_CHAT_WITH_PEER,
+    FINISH_A_CALL,
+    EXIT
+};
+
+class Application {
+public:
+    static void run();
+
+private:
+    static void PrintHelloMessage();
+    static void PrintAvailableActions();
+    static ACTIONS _choose_action();
+    static void _handle_choice(ACTIONS choice);
+};
+
+#endif
+===../application/src/application.cpp===
+#include "../include/application.hpp"
+
+#include "../../beautiful_console/console.hpp"
+#include "../../asyncio/include/asyncio.hpp"
+#include "../../rabbitmq/include/rabbitmq.hpp"
+#include "../../phone/include/phone.hpp"
+#include "../../phone/include/repository/phone_repository.hpp"
+#include "../../phone/include/errors.hpp"
+#include "../../phone/rabbitmq_handlers/include/handlers.hpp"
+
+#include <ev.h>
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <exception>
+#include <memory>
+#include <optional>
+#include <string>
+#include <thread>
+#include <utility>
+
+using str = std::string;
+using json = nlohmann::json;
+
+std::optional<PhoneModel> my_phone = std::nullopt;
+ConsoleViewer console(nullptr);
+struct ev_loop* loop_ev = EV_DEFAULT;
+Asyncio loop(loop_ev);
+std::unique_ptr<RabbitMQClient> mq_client;
+PhoneRepository repository;
+
+namespace {
+
+constexpr const char* RABBITMQ_URI = "amqp://10.0.0.2:5672";
+
+const char* ascii_art = R"(
+ _       _            _                            _            _          
+| |_ ___| | ___ _ __ | |__   ___  _ __   ___    __| | _____   _(_) ___ ___ 
+| __/ _ \ |/ _ \ '_ \| '_ \ / _ \| '_ \ / _ \  / _` |/ _ \ \ / / |/ __/ _ \
+| ||  __/ |  __/ |_) | | | | (_) | | | |  __/ | (_| |  __/\ V /| | (_|  __/
+ \__\___|_|\___| .__/|_| |_|\___/|_| |_|\___|  \__,_|\___| \_/ |_|\___\___|
+               |_|                                                         )";
+
+str ReadNonEmpty(const str& prompt) {
+    while (true) {
+        str value = console.Read(prompt);
+        if (!value.empty()) {
+            return value;
+        }
+        console.PrintError("Поле не может быть пустым.");
+    }
+}
+
+double ReadPositiveDouble(const str& prompt) {
+    while (true) {
+        const str input = console.Read(prompt);
+        try {
+            std::size_t parsed = 0;
+            const double value = std::stod(input, &parsed);
+            if (parsed == input.size() && std::isfinite(value) && value > 0.0) {
+                return value;
+            }
+        } catch (const std::exception&) {
+        }
+        console.PrintError("Введите корректное положительное число.");
+    }
+}
+
+bool IsPhoneConfigured() {
+    if (my_phone.has_value()) {
+        return true;
+    }
+
+    console.PrintError("Сначала настройте телефон (пункт 4).");
+    return false;
+}
+
+str ToLower(str value) {
+    std::transform(value.begin(), value.end(), value.begin(),
+        [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+    return value;
+}
+
+void ConfigurePhone() {
+    if (my_phone) {
+        console.PrintError("Телефон уже настроен.");
+        return;
+    }
+
+    const str number = ReadNonEmpty("Ваш номер телефона: ");
+    const double initial_balance = ReadPositiveDouble("Начальный баланс: ");
+
+    auto created = PhoneModel::Create(number);
+    if (!created) {
+        console.PrintError("Не удалось создать телефон.");
+        return;
+    }
+
+    my_phone.emplace(std::move(*created));
+    console.SetModel(&*my_phone);
+    my_phone->to_up_balance(initial_balance);
+
+    try {
+        mq_client->StartConsumeRoutine(my_phone->GetPhoneNumber(), RabbitMQHandlersController::onMessage, RabbitMQHandlersController::onError, RabbitMQHandlersController::onSuccess);
+        console.PrintText("Телефон настроен. Номер: " + number);
+    } catch (...) {
+        my_phone.reset();
+        throw;
+    }
+}
+
+void WaitForIncomingCall() {
+    if (!IsPhoneConfigured()) {
+        return;
+    }
+
+    console.PrintText(
+        "Ожидание входящего вызова. Нажмите Enter, чтобы проверить состояние, "
+        "или введите q для возврата в меню."
+    );
+
+    while (my_phone->GetStateType() != PhoneState::RINGING) {
+        const str input = console.Read("Ожидание: ");
+        if (ToLower(input) == "q") {
+            return;
+        }
+
+        if (my_phone->GetStateType() == PhoneState::CALLING ||
+            my_phone->GetStateType() == PhoneState::TALKING) {
+            console.PrintError("Телефон уже занят другим вызовом.");
+            return;
+        }
+
+        if (my_phone->GetStateType() == PhoneState::BLOCKED) {
+            console.PrintError("Телефон заблокирован из-за нулевого баланса.");
+            return;
+        }
+    }
+
+    const str peer = my_phone->GetFirstNumberFromIncomingQueue();
+    str answer;
+
+    do {
+        answer = ToLower(console.Read(
+            "Входящий вызов от " + peer + ". Принять? (y/n): "
+        ));
+    } while (answer != "y" && answer != "n");
+
+    if (answer == "y") {
+        my_phone->accept_call(peer);
+    } else {
+        my_phone->finish_call(peer);
+    }
+}
+
+void PrintPhoneConfiguration() {
+    if (!IsPhoneConfigured()) {
+        return;
+    }
+
+    const json status{
+        {"phone_number", my_phone->GetPhoneNumber()},
+        {"balance", my_phone->GetBalance()},
+        {"state", my_phone->GetStateName()},
+        {"peer", my_phone->GetPeerNumber()}
+    };
+
+    console.PrintText(status.dump(4));
+}
+
+void OpenChat() {
+    if (!IsPhoneConfigured()) {
+        return;
+    }
+
+    if (my_phone->GetStateType() != PhoneState::TALKING) {
+        console.PrintError("Чат доступен только во время активного разговора.");
+        return;
+    }
+
+    const str peer = my_phone->GetPeerNumber();
+    console.PrintText(
+        "Чат с " + peer +
+        ". Команды: /exit - вернуться в меню, /hangup - завершить разговор."
+    );
+
+    const UUID subscription_id = my_phone->SubscribeListeningMessage(
+        [](Message& message) {
+            if (message.point == Person::ME) {
+                console.PrintText("[Вы]: " + message.text);
+            } else {
+                const str peer_number = my_phone ? my_phone->GetPeerNumber() : str{};
+                console.PrintText("[" + peer_number + "]: " + message.text);
+            }
+        }
+    );
+
+    struct SubscriptionGuard {
+        PhoneModel* phone;
+        UUID id;
+        ~SubscriptionGuard() {
+            if (phone) {
+                phone->UnSubscribeListeningMessage(id);
+            }
+        }
+    } guard{&*my_phone, subscription_id};
+
+    my_phone->PrintHistoryMessage();
+
+    while (my_phone && my_phone->GetStateType() == PhoneState::TALKING) {
+        const str message = console.Read("Вы: ");
+
+        if (message == "/exit") {
+            break;
+        }
+
+        if (message == "/hangup") {
+            my_phone->finish_call(my_phone->GetPeerNumber());
+            break;
+        }
+
+        if (!message.empty()) {
+            my_phone->send_message(message);
+        }
+    }
+}
+
+void Shutdown(std::thread& event_loop_thread) {
+    mq_client.reset();
+    loop.stop();
+
+    if (event_loop_thread.joinable()) {
+        event_loop_thread.join();
+    }
+}
+
+} 
+
+static str ToString(ACTIONS action) {
+    switch (action) {
+        case ACTIONS::TO_CALL: return "Позвонить";
+        case ACTIONS::TO_WAIT_INCOMING_EVENT: return "Ожидать входящие вызовы";
+        case ACTIONS::TOP_UP_BALANCE: return "Пополнить баланс";
+        case ACTIONS::CONFIGURE_DEVICE: return "Настроить телефон";
+        case ACTIONS::PRINT_CONFIGURATION: return "Показать конфигурацию телефона (JSON)";
+        case ACTIONS::OPEN_CHAT_WITH_PEER: return "Открыть чат с пиром";
+        case ACTIONS::FINISH_A_CALL: return "Завершить звонок с пиром";
+        case ACTIONS::EXIT: return "Выход";
+    }
+    return "Неизвестное действие";
+}
+
+void Application::run() {
+    std::thread event_loop_thread;
+
+    try {
+        event_loop_thread = loop.run_loop();
+        mq_client = std::make_unique<RabbitMQClient>(RABBITMQ_URI, &loop);
+
+        PrintHelloMessage();
+
+        bool running = true;
+        while (running) {
+            PrintAvailableActions();
+
+            try {
+                const ACTIONS choice = _choose_action();
+                if (choice == ACTIONS::EXIT) {
+                    running = false;
+                } else {
+                    _handle_choice(choice);
+                }
+            } catch (const std::exception& error) {
+                console.PrintError(error.what());
+            }
+        }
+
+        Shutdown(event_loop_thread);
+    } catch (const std::exception& error) {
+        console.PrintError(str("Критическая ошибка приложения: ") + error.what());
+        Shutdown(event_loop_thread);
+    }
+}
+
+void Application::PrintHelloMessage() {
+    console.ToForeground(ConsoleViewerColor::RED).PrintText(ascii_art);
+}
+
+void Application::PrintAvailableActions() {
+    for (int i = 0; i <= static_cast<int>(ACTIONS::EXIT); ++i) {
+        const auto action = static_cast<ACTIONS>(i);
+        console.ToForeground(ConsoleViewerColor::YELLOW)
+            .PrintText(std::to_string(i + 1) + ". ", true);
+        console.ToForeground(ConsoleViewerColor::GREEN)
+            .PrintText(ToString(action));
+    }
+}
+
+ACTIONS Application::_choose_action() {
+    while (true) {
+        const str input = console.ToForeground(ConsoleViewerColor::WHITE)
+                              .Read("Выберите действие ");
+        try {
+            std::size_t parsed = 0;
+            const int choice = std::stoi(input, &parsed);
+
+            if (parsed == input.size() &&
+                choice >= 1 &&
+                choice <= static_cast<int>(ACTIONS::EXIT) + 1) {
+                return static_cast<ACTIONS>(choice - 1);
+            }
+        } catch (const std::exception&) {
+            // Invalid input is reported below.
+        }
+
+        console.PrintError("Введите номер действия от 1 до 8.");
+    }
+}
+
+void Application::_handle_choice(ACTIONS choice) {
+    switch (choice) {
+        case ACTIONS::TO_CALL:
+            if (IsPhoneConfigured()) {
+                my_phone->call(ReadNonEmpty("Номер абонента: "));
+            }
+            break;
+
+        case ACTIONS::TO_WAIT_INCOMING_EVENT:
+            WaitForIncomingCall();
+            break;
+
+        case ACTIONS::TOP_UP_BALANCE:
+            if (IsPhoneConfigured()) {
+                my_phone->to_up_balance(ReadPositiveDouble("Сумма пополнения: "));
+                console.PrintText("Баланс успешно пополнен.");
+            }
+            break;
+
+        case ACTIONS::CONFIGURE_DEVICE:
+            ConfigurePhone();
+            break;
+
+        case ACTIONS::PRINT_CONFIGURATION:
+            PrintPhoneConfiguration();
+            break;
+
+        case ACTIONS::OPEN_CHAT_WITH_PEER:
+            OpenChat();
+            break;
+
+        case ACTIONS::FINISH_A_CALL:
+            if (IsPhoneConfigured()) {
+                my_phone->finish_call(my_phone->GetPeerNumber());
+            }
+            break;
+
+        case ACTIONS::EXIT:
+            exit(0);
+            break;
+    }
+}
+===../phone/rabbitmq_handlers/include/parse_packets.hpp===
+#ifndef H_PARSE_PACKETS
+#define H_PARSE_PACKETS
+#include <string>
+#include <chrono>
+#include <cstdint>
+#include <nlohmann/json.hpp>
+using json = nlohmann::json;
+using PhoneNumber = std::string;
+using timestamp = std::chrono::system_clock::time_point;
+struct IncomingCallPacket {
+    PhoneNumber from;
+    timestamp time_send;
+};
+
+struct TheVerdictnOnTheCallProposalPacket {
+    PhoneNumber from;
+    timestamp time_send;
+    std::string value;
+};
+
+struct ErrorMessagePacket {
+    PhoneNumber from;
+    timestamp time_send;
+    std::string value;
+};
+
+inline IncomingCallPacket parse_incoming_call_packet(const char* data, size_t size) {
+    // вся дата в джсон
+    std::string json_str = std::string(data, size);
+    json j = json::parse(json_str);
+    timestamp tp = std::chrono::system_clock::from_time_t(j["timestamp"].get<std::uint64_t>()); //time point
+    return IncomingCallPacket {.from = j["from"], .time_send = tp};
+}
+
+inline TheVerdictnOnTheCallProposalPacket parse_the_verdict_of_the_call_proposal_packet(const char* data, size_t size) {
+    // вся дата в джсон
+    std::string json_str = std::string(data, size);
+    json j = json::parse(json_str);
+    timestamp tp = std::chrono::system_clock::from_time_t(j["timestamp"].get<std::uint64_t>()); //time point
+    return TheVerdictnOnTheCallProposalPacket{.from = j["from"], .time_send = tp, .value = j.value("value", j.value("text", std::string{}))};
+
+}
+
+inline ErrorMessagePacket parse_error_message(const char* data, size_t size) {
+    // вся дата в джсон
+    std::string json_str = std::string(data, size);
+    json j = json::parse(json_str);
+    timestamp tp = std::chrono::system_clock::from_time_t(j["timestamp"].get<std::uint64_t>()); //time point
+    return ErrorMessagePacket{.from = j["from"], .time_send = tp, .value = j.value("value", j.value("text", std::string{}))};
+
+}
+
+
+
+#endif
+===../phone/rabbitmq_handlers/include/handlers.hpp===
+#ifndef H_RABBITMQ_HANDLERS_PHONE
+#define H_RABBITMQ_HANDLERS_PHONE
+#include <amqpcpp.h>
+#include <memory>
+#include <nlohmann/json.hpp>
+#include <string>
+#include "../../include/phone.hpp"
+#include "../../../beautiful_console/console.hpp"
+#include "../../../rabbitmq/include/rabbitmq.hpp"
+
+extern std::unique_ptr<RabbitMQClient> mq_client;
+extern std::optional<PhoneModel> my_phone;
+extern ConsoleViewer console;
+
+class RabbitMQHandlersController {
+public:
+static inline void onMessage(const AMQP::Message& msg, uint64_t, bool) {
+    try {
+        #define NULL_SYMBOL 1
+        const auto packet = nlohmann::json::parse(std::string(msg.body(), msg.bodySize()));
+        #undef NULL_SYMBOL
+        #ifdef DEBUG
+            console.PrintDebug("Пришло сообщение от кролика: " + packet.dump());
+        #endif
+        const std::string event = packet.value("event", packet.value("action", ""));
+        const std::string from = packet.value("from", "");
+        const std::string text = packet.value("text", packet.value("value", ""));
+        if (!my_phone) {
+            console.PrintError("Получено сообщение до настройки телефона");
+            return;
+        }
+
+        if (event == "INCOMING_CALL") {
+            my_phone->HandleIncomingCall(from);
+        } else if (event == "CALL_ACCEPTED" ||
+                   (event == "THE_VERDICT_ON_THE_CALL_PROPOSAL" && (text == "y" || text == "Y"))) {
+            my_phone->HandleCallAccepted(from);
+        } else if (event == "CALL_REJECTED" ||
+                   (event == "THE_VERDICT_ON_THE_CALL_PROPOSAL" && (text == "n" || text == "N"))) {
+            my_phone->HandleCallRejected(from, text);
+        } else if (event == "CALL_CANCELLED") {
+            my_phone->HandleRemoteCancel(from);
+        } else if (event == "CHAT_MESSAGE" || event == "PACKET_DATA") {
+            my_phone->HandleIncomingMessage(from, text);
+        } else if (event == "CALL_ENDED") {
+            my_phone->HandleRemoteHangup(from);
+        } else if (event == "ERROR_MESSAGE") {
+            console.PrintError("Сообщение об ошибке от " + from + ": " + text);
+        } else if (!event.empty()) {
+            console.PrintError("Неизвестное событие RabbitMQ: " + event);
+        }
+    } catch (const std::exception& error) {
+        console.PrintError(std::string("Ошибка обработки входящего сообщения: ") + error.what());
+    }
+}
+
+    static inline void onSuccess(const str& tag) { console.PrintDebug("Consumer " + tag + " успешно запущен!"); }
+    static inline void onError(const char* err) { console.PrintError("Ошибка consumer: " + str(err ? err : "unknown")); }
+};
+#endif
+===../phone/include/state_interface.hpp===
+#ifndef H_STATE_INTERFACE
+#define H_STATE_INTERFACE
+#include <concepts>
+#include <exception>
+#include <string>
+using str = std::string;
+class PhoneModel;
+enum class PhoneState { IDLE, CALLING, RINGING, TALKING, BLOCKED };
+
+class PhoneStateI {
+public:
+    explicit PhoneStateI(PhoneState state) : state_literal(state) {}
+    virtual ~PhoneStateI() = default;
+    virtual void call(PhoneModel*, str) = 0;
+    virtual void accept_call(PhoneModel*, str) = 0;
+    virtual void finish_call(PhoneModel*, str) = 0;
+    virtual void send_message(PhoneModel*, str) = 0;
+    virtual void to_up_balance(PhoneModel*, double) = 0;
+    PhoneState GetType() const noexcept { return state_literal; }
+    std::string ToString() const {
+        switch (state_literal) {
+            case PhoneState::IDLE: return "Idle";
+            case PhoneState::CALLING: return "Calling";
+            case PhoneState::RINGING: return "Ringing";
+            case PhoneState::TALKING: return "Talking";
+            case PhoneState::BLOCKED: return "Blocked";
+        }
+        return "Undefined";
+    }
+protected:
+    template<class Error> requires std::derived_from<Error, std::exception>
+    static void push_error(const char* message) { throw Error(message); }
+    PhoneState state_literal;
+};
+#endif
+===../phone/include/phone.hpp===
+#ifndef H_PHONE
+#define H_PHONE
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include "./state_interface.hpp"
+#include "../include/states/blocked_state.hpp"
+#include "../include/states/calling_state.hpp"
+#include "../include/states/ringing_state.hpp"
+#include "../include/states/talking_state.hpp"
+#include "../include/states/idle.hpp"
+#include "../../rabbitmq/include/rabbitmq.hpp"
+#include <queue>
+#include <list>
+using str = std::string;
+using UUID = std::string;
+
+using phoneNumber = str;
+
+enum class Person {
+    ME,
+    ABONENT,
+};
+
+struct Message {
+    Person point;
+    phoneNumber number;
+    str text;
+};
+
+class PhoneModel: public Observable {
+public:
+    static std::optional<PhoneModel> Create(const std::string&);
+    PhoneModel(const PhoneModel&) = delete;
+    PhoneModel& operator=(const PhoneModel&) = delete;
+    PhoneModel(PhoneModel&&) noexcept = default;
+    PhoneModel& operator=(PhoneModel&&) noexcept = default;
+    ~PhoneModel();
+
+    void call(str);
+    void accept_call(str);
+    void finish_call(str);
+    void send_message(str);
+    void to_up_balance(double);
+    void change_state(std::unique_ptr<PhoneStateI>);
+    bool RegisterToGlobalNetwork();
+
+    double GetBalance() const;
+    str GetPhoneNumber() const;
+    double GetProbabilityOfReceivingACall() const;
+    PhoneState GetStateType() const;
+    str GetStateName() const;
+    str GetPeerNumber() const; // получает номер телефона пира
+    void SetPeerNumber(str peer);
+    UUID GetUUID() const;
+    static bool PhoneNumberExists(str);
+    phoneNumber GetFirstNumberFromIncomingQueue();
+    void PopFirstNumberFromIncomingQueue();
+    void ClearPeerNumber(); // удаляет из очереди входящих вызовов последнего абонента и ничего.
+
+    void addObserver(Observer* entity) override;
+    void toNotify(const Message& msg) override;
+    void ClearHistoryMessage();
+    void PrintHistoryMessage();
+    UUID SubscribeListeningMessage(std::function<void(Message&)> callback_fn);
+    void UnSubscribeListeningMessage(UUID subscribe_id);
+    friend class RingingState;
+    friend class CallingState;
+    friend class IdleState;
+    friend class TalkingState;
+    friend class RabbitMQClient;
+    friend class RabbitMQHandlersController;
+    friend int main();
+private:
+    // Обработчики событий кролика
+    void HandleIncomingCall(const str&);
+    void HandleCallAccepted(const str&);
+    void HandleCallRejected(const str&, const str& reason = {});
+    void HandleIncomingMessage(const str&, const str&);
+    void HandleRemoteHangup(const str&);
+    void HandleRemoteCancel(const str&);
+
+    std::queue<phoneNumber> _incoming_queue;
+    PhoneModel(const str&, std::unique_ptr<PhoneStateI>);
+    // отправить сообщение абоненту через кролика
+    bool _sendProtocolEvent(const str& event, const str& recipient, const str& text = {});
+    // отправить абоненту сообщение об ошибке через кролика
+    void _sendErrorMessage(str, str);
+    void _printMessage(Message& msg);
+    mutable std::shared_ptr<std::recursive_mutex> mutex_{std::make_shared<std::recursive_mutex>()};
+    double balance{0.0};
+    str phone_number_;
+    double probability_of_receiving_a_call{0.0};
+    std::unique_ptr<PhoneStateI> state_;
+    std::list<Message> _history_of_chat;
+    UUID id_;
+    str _peer;
+};
+#endif
+===../phone/include/states/ringing_state.hpp===
+#ifndef H_RINGING_STATE
+#define H_RINGING_STATE
+#include "../state_interface.hpp"
+class RingingState final : public PhoneStateI {
+public:
+    RingingState();
+    void call(PhoneModel*, str) override;
+    void accept_call(PhoneModel*, str) override;
+    void finish_call(PhoneModel*, str) override;
+    void send_message(PhoneModel*, str) override;
+    void to_up_balance(PhoneModel*, double) override;
+};
+#endif
+===../phone/include/states/idle.hpp===
+#ifndef H_IDLE_A_CALL
+#define H_IDLE_A_CALL
+#include "../state_interface.hpp"
+class IdleState final : public PhoneStateI {
+public:
+    IdleState();
+    void call(PhoneModel*, str) override;
+    void accept_call(PhoneModel*, str) override;
+    void finish_call(PhoneModel*, str) override;
+    void send_message(PhoneModel*, str) override;
+    void to_up_balance(PhoneModel*, double) override;
+};
+#endif
+===../phone/include/states/blocked_state.hpp===
+#ifndef H_BLOCKED_STATE
+#define H_BLOCKED_STATE
+#include "../state_interface.hpp"
+class BlockedState final : public PhoneStateI {
+public:
+    BlockedState();
+    void call(PhoneModel*, str) override;
+    void accept_call(PhoneModel*, str) override;
+    void finish_call(PhoneModel*, str) override;
+    void send_message(PhoneModel*, str) override;
+    void to_up_balance(PhoneModel*, double) override;
+};
+#endif
+===../phone/include/states/calling_state.hpp===
+#ifndef H_CALLING_STATE
+#define H_CALLING_STATE
+#include "../state_interface.hpp"
+class CallingState final : public PhoneStateI {
+public:
+    CallingState();
+    void call(PhoneModel*, str) override;
+    void accept_call(PhoneModel*, str) override;
+    void finish_call(PhoneModel*, str) override;
+    void send_message(PhoneModel*, str) override;
+    void to_up_balance(PhoneModel*, double) override;
+};
+#endif
+===../phone/include/states/talking_state.hpp===
+#ifndef H_TALKING_STATE
+#define H_TALKING_STATE
+#include "../state_interface.hpp"
+class TalkingState final : public PhoneStateI {
+public:
+    TalkingState();
+    void call(PhoneModel*, str) override;
+    void accept_call(PhoneModel*, str) override;
+    void finish_call(PhoneModel*, str) override;
+    void send_message(PhoneModel*, str) override;
+    void to_up_balance(PhoneModel*, double) override;
+};
+#endif
+===../phone/include/errors.hpp===
+#ifndef H_STATE_ERRORS
+#define H_STATE_ERRORS
+#include <stdexcept>
+#include "../../beautiful_console/console.hpp"
+
+extern ConsoleViewer console;
+
+
+namespace StateErrors {
+    class NegativeBalanceError: public std::logic_error {
+    public:
+        NegativeBalanceError(const std::string& text): std::logic_error(text) {};
+    };
+    class InsuitableStateError: public std::logic_error { 
+    public:
+        InsuitableStateError(const std::string& text) : std::logic_error(text) {};
+    };
+    class CompanionIgnoredACall: public std::logic_error {
+    public:
+        CompanionIgnoredACall(const std::string& text): std::logic_error(text) {};
+    };
+    class CompanionRejectedACall: public std::logic_error {
+    public:
+        CompanionRejectedACall(const std::string& text): std::logic_error(text) {};
+    };
+    class PhoneAlreadyExists: public std::logic_error {
+    public:
+        PhoneAlreadyExists(const std::string& text): std::logic_error(text) {};
+    };
+};
+
+namespace PhoneRepositoryErrors {
+    class PhoneDoesNotExistsError: public std::logic_error {
+    public:
+        PhoneDoesNotExistsError(const std::string& text) : std::logic_error(text) {};    
+    };
+};
+
+#endif
+===../phone/include/repository/phone_repository.hpp===
+#ifndef H_PHONE_REPOSITORY
+#define H_PHONE_REPOSITORY
+
+#include <map>
+#include <mutex>
+#include "../phone.hpp"
+#include <memory>
+class PhoneRepository {
+public:
+    PhoneState* FindAPhoneByNumber(str phone_number) noexcept(false);
+
+private:
+    std::mutex _mutex;
+    std::map<str, std::unique_ptr<PhoneState>> _phone_dictionary;
+};
+
+#endif
+
+===../phone/src/states/blocked_state.cpp===
+#include "../../include/states/blocked_state.hpp"
+#include "../../include/phone.hpp"
+#include "../../include/states/idle.hpp"
+#include "../../include/errors.hpp"
+#include "../../../beautiful_console/console.hpp"
+extern ConsoleViewer console;
+
+BlockedState::BlockedState() : PhoneStateI(PhoneState::BLOCKED) {}
+void BlockedState::call(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Телефон заблокирован: недостаточно средств"); }
+void BlockedState::accept_call(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Телефон заблокирован"); }
+void BlockedState::finish_call(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Нет активного вызова"); }
+void BlockedState::send_message(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Телефон заблокирован"); }
+void BlockedState::to_up_balance(PhoneModel* phone, double amount) {
+    if (amount <= 0.0) throw StateErrors::NegativeBalanceError("Сумма должна быть положительной");
+    phone->to_up_balance(amount);
+    console.PrintText("Баланс пополнен на " + std::to_string(amount) + " рублей");
+    if (phone->GetBalance() > 0.0) phone->change_state(std::make_unique<IdleState>());
+}
+===../phone/src/states/ringing_state.cpp===
+#include "../../include/states/ringing_state.hpp"
+#include "../../include/phone.hpp"
+#include "../../include/states/idle.hpp"
+#include "../../include/states/talking_state.hpp"
+#include "../../include/errors.hpp"
+#include "../../../beautiful_console/console.hpp"
+extern ConsoleViewer console;
+
+RingingState::RingingState() : PhoneStateI(PhoneState::RINGING) {}
+void RingingState::call(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Есть входящий вызов"); }
+void RingingState::accept_call(PhoneModel* phone, str peer) {
+
+    if (!phone->_sendProtocolEvent("CALL_ACCEPTED", peer)) {
+        phone->_sendProtocolEvent("CALL_REJECTED", peer, "Не удалось принять вызов");
+        phone->ClearPeerNumber();
+        phone->ClearHistoryMessage();
+        phone->change_state(std::make_unique<IdleState>());
+        throw std::runtime_error("Не удалось подтвердить вызов");
+    }
+    if (peer != phone->_incoming_queue.front()) { return;}
+    phone->change_state(std::make_unique<TalkingState>());
+    phone->SetPeerNumber(peer);
+    phone->PopFirstNumberFromIncomingQueue();
+    console.PrintText("Вы приняли вызов от " + peer);
+}
+void RingingState::finish_call(PhoneModel* phone, str peer) {
+    phone->_sendProtocolEvent("CALL_REJECTED", peer, "Вызов отклонён");
+    phone->ClearPeerNumber();
+    phone->change_state(std::make_unique<IdleState>());
+    console.PrintText("Входящий вызов отклонён.");
+}
+void RingingState::send_message(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Сначала примите вызов"); }
+void RingingState::to_up_balance(PhoneModel*, double) { throw StateErrors::InsuitableStateError("Нельзя пополнить баланс во время входящего вызова"); }
+===../phone/src/states/idle.cpp===
+#include "../../include/states/idle.hpp"
+#include "../../include/phone.hpp"
+#include "../../include/states/blocked_state.hpp"
+#include "../../include/states/calling_state.hpp"
+#include "../../include/errors.hpp"
+#include "../../../beautiful_console/console.hpp"
+extern ConsoleViewer console;
+
+IdleState::IdleState() : PhoneStateI(PhoneState::IDLE) {}
+void IdleState::call(PhoneModel* phone, str peer) {
+    if (peer.empty()) throw std::invalid_argument("Номер абонента не задан");
+    if (phone->GetBalance() <= 0.0) {
+        phone->change_state(std::make_unique<BlockedState>());
+        throw StateErrors::NegativeBalanceError("Недостаточно средств для звонка");
+    }
+    if (!PhoneModel::PhoneNumberExists(peer)) {
+        console.PrintError("Номер телефона " + peer + " не существует");
+        return;
+    }
+    phone->SetPeerNumber(peer);
+    if (!phone->_sendProtocolEvent("INCOMING_CALL", peer, "")) {
+        phone->ClearPeerNumber();
+        throw std::runtime_error("Не удалось отправить запрос на вызов");
+    }
+    phone->change_state(std::make_unique<CallingState>());
+    console.PrintText("Вызов абонента " + peer + " отправлен. Ожидаем ответа.");
+}
+void IdleState::accept_call(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Нет входящего вызова"); }
+void IdleState::finish_call(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Нет активного вызова"); }
+void IdleState::send_message(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Сначала установите соединение"); }
+void IdleState::to_up_balance(PhoneModel* phone, double amount) {
+    if (amount <= 0.0) throw StateErrors::NegativeBalanceError("Сумма должна быть положительной");
+    phone->to_up_balance(amount);
+    console.PrintText("Баланс пополнен на " + std::to_string(amount) + " рублей");
+}
+===../phone/src/states/talikng_state.cpp===
+#include "../../include/states/talking_state.hpp"
+#include "../../include/phone.hpp"
+#include "../../include/states/idle.hpp"
+#include "../../include/errors.hpp"
+#include "../../../beautiful_console/console.hpp"
+extern ConsoleViewer console;
+
+TalkingState::TalkingState() : PhoneStateI(PhoneState::TALKING) {}
+void TalkingState::call(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Нельзя начать второй вызов во время разговора"); }
+void TalkingState::accept_call(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Нельзя принять второй вызов во время разговора"); }
+void TalkingState::finish_call(PhoneModel* phone, str peer) {
+    if (peer.empty()) peer = phone->GetPeerNumber();
+    if (peer.empty()) throw StateErrors::InsuitableStateError("Нет активного собеседника");
+    phone->_sendProtocolEvent("CALL_ENDED", peer, "");
+    phone->ClearPeerNumber();
+    phone->change_state(std::make_unique<IdleState>());
+    console.PrintText("Разговор завершён.");
+}
+void TalkingState::send_message(PhoneModel* phone, str text) {
+    if (text.empty()) return;
+    const str peer = phone->GetPeerNumber();
+    if (peer.empty()) throw StateErrors::InsuitableStateError("Нет активного собеседника");
+    if (!phone->_sendProtocolEvent("CHAT_MESSAGE", peer, text))
+        throw std::runtime_error("Не удалось отправить сообщение");
+    phone->_history_of_chat.push_back(Message{.point = Person::ME, .number = phone->GetPhoneNumber(), .text = text});
+}
+void TalkingState::to_up_balance(PhoneModel*, double) { throw StateErrors::InsuitableStateError("Нельзя пополнить баланс во время разговора"); }
+===../phone/src/states/calling_state.cpp===
+#include "../../include/states/calling_state.hpp"
+#include "../../include/phone.hpp"
+#include "../../include/states/idle.hpp"
+#include "../../include/errors.hpp"
+CallingState::CallingState() : PhoneStateI(PhoneState::CALLING) {}
+void CallingState::call(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Исходящий вызов уже выполняется"); }
+void CallingState::accept_call(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Нельзя принять другой вызов"); }
+void CallingState::finish_call(PhoneModel* phone, str peer) {
+    if (peer.empty()) peer = phone->GetPeerNumber();
+    if (peer.empty()) throw StateErrors::InsuitableStateError("Нет ожидающего вызова");
+    phone->_sendProtocolEvent("CALL_CANCELLED", peer);
+    phone->ClearPeerNumber();
+    phone->ClearHistoryMessage();
+    phone->change_state(std::make_unique<IdleState>());
+}
+void CallingState::send_message(PhoneModel*, str) { throw StateErrors::InsuitableStateError("Собеседник ещё не принял вызов"); }
+void CallingState::to_up_balance(PhoneModel*, double) { throw StateErrors::InsuitableStateError("Нельзя пополнить баланс во время вызова"); }
+===../phone/src/phone.cpp===
+#include "../include/phone.hpp"
+#include <chrono>
+#include <cstdint>
+#include <utility>
+#include <nlohmann/json.hpp>
+#include "../../beautiful_console/console.hpp"
+#include "../include/errors.hpp"
+extern ConsoleViewer console;
+extern std::unique_ptr<RabbitMQClient> mq_client;
+
+namespace {
+using json = nlohmann::json;
+std::uint64_t unix_timestamp() {
+    return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::seconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count());
+}
+}
+
+void PhoneModel::_printMessage(Message& msg) {
+    switch (msg.point) {
+    case Person::ABONENT: {
+        str peer = GetPeerNumber();
+        console.PrintText("\r[" + peer + "]: " + msg.text);
+        break;
+    }
+    case Person::ME: {
+        console.PrintText("\r[ME]: " + msg.text);
+        break;
+    }
+}
+}
+
+PhoneModel::PhoneModel(const str& number, std::unique_ptr<PhoneStateI> initial)
+    : phone_number_(number), state_(std::move(initial)) {}
+PhoneModel::~PhoneModel() = default;
+
+std::optional<PhoneModel> PhoneModel::Create(const std::string& number) {
+    if (number.empty()) throw std::invalid_argument("Номер телефона не может быть пустым");
+    if (PhoneNumberExists(number))
+        throw StateErrors::PhoneAlreadyExists("Номер " + number + " уже зарегистрирован");
+    PhoneModel phone(number, std::make_unique<IdleState>());
+    if (!phone.RegisterToGlobalNetwork())
+        throw StateErrors::PhoneAlreadyExists("Не удалось зарегистрировать номер " + number);
+    console.PrintText("Номер телефона " + number + " успешно добавлен в сеть");
+    return std::optional<PhoneModel>(std::move(phone));
+}
+
+void PhoneModel::addObserver(Observer* entity)  {
+    this->_observers.push_back(entity);
+}
+
+void PhoneModel::toNotify(const Message& msg) {
+    for(int i = 0; i < this->_observers.size(); i++) {
+        this->_observers[i]->update(msg);
+    }
+}
+
+bool PhoneModel::RegisterToGlobalNetwork() {
+    if (!mq_client) throw std::runtime_error("RabbitMQ client не инициализирован");
+    try {
+        mq_client->DeclareQueue(phone_number_, AMQP::autodelete | AMQP::durable);
+        return true;
+    } catch (const RabbitMQErrors::QueueAlreadyExists&) {
+        return false;
+    }
+}
+
+void PhoneModel::call(str peer) { std::lock_guard lock(*mutex_); state_->call(this, std::move(peer)); }
+void PhoneModel::accept_call(str peer) { std::lock_guard lock(*mutex_); state_->accept_call(this, std::move(peer)); }
+void PhoneModel::finish_call(str peer) { std::lock_guard lock(*mutex_); state_->finish_call(this, std::move(peer)); }
+void PhoneModel::send_message(str text) { std::lock_guard lock(*mutex_); state_->send_message(this, std::move(text)); }
+void PhoneModel::to_up_balance(double amount) { std::lock_guard lock(*mutex_); balance += amount; }
+
+void PhoneModel::change_state(std::unique_ptr<PhoneStateI> next) {
+    std::lock_guard lock(*mutex_);
+    if (!next) throw std::invalid_argument("Новое состояние телефона не задано");
+    state_ = std::move(next);
+}
+
+double PhoneModel::GetBalance() const { std::lock_guard lock(*mutex_); return balance; }
+str PhoneModel::GetPhoneNumber() const { std::lock_guard lock(*mutex_); return phone_number_; }
+double PhoneModel::GetProbabilityOfReceivingACall() const { std::lock_guard lock(*mutex_); return probability_of_receiving_a_call; }
+PhoneState PhoneModel::GetStateType() const { std::lock_guard lock(*mutex_); return state_->GetType(); }
+str PhoneModel::GetStateName() const { std::lock_guard lock(*mutex_); return state_->ToString(); }
+UUID PhoneModel::GetUUID() const { std::lock_guard lock(*mutex_); return id_; }
+
+bool PhoneModel::PhoneNumberExists(str number) {
+    return mq_client && mq_client->pingQueueSync(std::move(number));
+}
+
+void PhoneModel::SetPeerNumber(str peer) {
+    this->_peer = peer;
+}
+
+str PhoneModel::GetPeerNumber() const {
+    return this->_peer;
+}
+void PhoneModel::ClearPeerNumber() {
+    this->_peer = "";
+}
+
+bool PhoneModel::_sendProtocolEvent(const str& event, const str& recipient, const str& text) {
+    std::lock_guard lock(*mutex_);
+    if (!mq_client) throw std::runtime_error("RabbitMQ client не инициализирован");
+    json packet{{"event", event}, {"from", phone_number_}, {"timestamp", unix_timestamp()}};
+    if (!text.empty()) packet["text"] = text;
+    return mq_client->sendMessageToQueueSync(packet.dump(), recipient);
+}
+
+void PhoneModel::_sendErrorMessage(str text, str recipient) {
+    std::lock_guard lock(*mutex_);
+    _sendProtocolEvent("ERROR_MESSAGE", recipient, text);
+}
+
+void PhoneModel::PrintHistoryMessage() {
+    for(auto message: this->_history_of_chat) {
+        _printMessage(message);
+    }
+}
+
+void PhoneModel::ClearHistoryMessage() {
+    this->_history_of_chat.clear();
+}
+
+phoneNumber PhoneModel::GetFirstNumberFromIncomingQueue() {
+    return this->_incoming_queue.front();
+}
+
+void PhoneModel::PopFirstNumberFromIncomingQueue() {
+    this->_incoming_queue.pop();
+}
+
+// эту функцию вызывает строго клиент кролика
+void PhoneModel::HandleIncomingCall(const str& from) {
+    std::lock_guard lock(*mutex_);
+    if (state_->GetType() == PhoneState::IDLE && balance > 0.0) {
+        phoneNumber peer_number_ = from;
+        state_ = std::make_unique<RingingState>();
+        console.PrintText("Входящий вызов от " + from + ". Выберите действие 2, чтобы принять или отклонить.");
+        this->change_state(std::make_unique<RingingState>()); // меняем состояние в случае если приходит запрос из кролика
+        this->_incoming_queue.push(peer_number_);
+    } else {
+        _sendProtocolEvent("CALL_REJECTED", from,
+            balance <= 0.0 ? "Недостаточно средств" : "Абонент занят");
+        }
+    }
+static std::list< std::pair<UUID, std::function<void(Message&)>> > _subscribers_function_on_incoming_messages;
+    void PhoneModel::HandleCallAccepted(const str& from) {
+    std::lock_guard lock(*mutex_);
+    if (state_->GetType() != PhoneState::CALLING) return;
+    if (from != this->GetPeerNumber()) return;
+    state_ = std::make_unique<TalkingState>();
+    console.PrintText("Абонент " + from + " принял вызов. Разговор начат.");
+}
+void PhoneModel::HandleCallRejected(const str& from, const str& reason) {
+    std::lock_guard lock(*mutex_);
+    if (state_->GetType() != PhoneState::CALLING || this->GetPeerNumber() != from) return;
+    console.PrintText("Вызов отклонён абонентом " + from +
+        (reason.empty() ? std::string{} : ". Причина: " + reason));
+    this->ClearPeerNumber();
+    state_ = std::make_unique<IdleState>();
+}
+void PhoneModel::HandleIncomingMessage(const str& from, const str& text) {
+    std::lock_guard lock(*mutex_);
+    if (state_->GetType() != PhoneState::TALKING || this->GetPeerNumber() != from) {
+        console.PrintError("Сообщение от " + from + " получено вне активного разговора");
+        return;
+    }
+    Message msg{.point = Person::ABONENT, .number = from,  .text = text};
+    this->_history_of_chat.push_back(msg);
+    console.update(msg);
+}
+void PhoneModel::HandleRemoteHangup(const str& from) {
+    std::lock_guard lock(*mutex_);
+    if (this->GetPeerNumber() != from) return;
+    console.PrintText("Абонент " + from + " завершил разговор.");
+    this->ClearPeerNumber();
+    this->ClearHistoryMessage();
+    state_ = std::make_unique<IdleState>();
+}
+void PhoneModel::HandleRemoteCancel(const str& from) {
+    std::lock_guard lock(*mutex_);
+    if (this->GetPeerNumber() != from) return;
+    if (state_->GetType() != PhoneState::RINGING && state_->GetType() != PhoneState::TALKING) return;
+    console.PrintText("Абонент " + from + " отменил вызов.");
+    this->ClearPeerNumber();
+    state_ = std::make_unique<IdleState>();
+}
+
+
+#include "../../utils/uuid.h"
+
+UUID PhoneModel::SubscribeListeningMessage(std::function<void(Message&)> callback_fn) {
+    std::string uuid = utils::GenerateUUID();
+    std::pair<std::string, std::function<void(Message&)>> pair(uuid, callback_fn);
+    _subscribers_function_on_incoming_messages.push_back(pair);
+    return uuid;
+}
+
+void PhoneModel::UnSubscribeListeningMessage(UUID subscribe_id) {
+    _subscribers_function_on_incoming_messages.remove_if(
+        [subscribe_id](const auto& subscriber) {
+            return subscriber.first == subscribe_id;
+        }
+    );
+}
+===../phone/src/repository/phone_repository.cpp===
+#include "../../include/repository/phone_repository.hpp"
+#include "../../include/errors.hpp"
+#include "../../../beautiful_console/console.hpp"
+
+extern ConsoleViewer console;
+
+PhoneState* PhoneRepository::FindAPhoneByNumber(str phone_number) {
+    std::lock_guard<std::mutex> lock(_mutex);
+    const auto it = _phone_dictionary.find(phone_number);
+    if (it == _phone_dictionary.end()) {
+        console.PrintError("A phone number (" + phone_number + ") does not exist");
+        return nullptr;
+    }
+    return it->second.get();
+}
+===../asyncio/include/asyncio.hpp===
+#ifndef H_ASYNCIO_HPP
+#define H_ASYNCIO_HPP
+
+#include <ev.h>
+#include <functional>
+#include <mutex>
+#include <queue>
+#include <thread>
+#include <future>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <chrono>
+#include <functional>
+#define ASYNC_WAIT_TIMEOUT_SECONDS 5
+#include "../../beautiful_console/console.hpp"
+using str = std::string;
+
+class ConsoleViewer;
+extern ConsoleViewer console;
+class Asyncio {
+public:
+    Asyncio(struct ev_loop* loop = EV_DEFAULT);
+    ~Asyncio();
+    template<typename Func>
+    void runTaskAsync(Func&& function, str func_name) {
+        auto task = std::move(function);
+        {
+            std::lock_guard<std::mutex> lock(this->_mutex);
+            this->func_queue.push(std::move(task));
+        }
+        ev_async_send(this->ev, &this->async_watcher);
+    }
+
+    template<typename Func, typename... Args>
+    std::invoke_result_t<Func, Args...>
+    runTaskSync(Func&& function, str func, double timeout = ASYNC_WAIT_TIMEOUT_SECONDS, Args&&... argument)
+    {
+        using Return = std::invoke_result_t<Func, Args...>;
+
+        if (isAsyncioThread()) {
+            return std::invoke(
+                std::forward<Func>(function),
+                std::forward<Args>(argument)...);
+        }   
+
+        auto promise = std::make_shared<std::promise<Return>>();
+        auto future = promise->get_future();
+
+        auto task = std::bind(
+            std::forward<Func>(function),
+            std::forward<Args>(argument)...
+        );
+
+        runTaskAsync([promise, task = std::move(task)]() mutable {
+            try {
+                if constexpr (std::is_void_v<Return>) {
+                    task();
+                    promise->set_value();
+                }
+                else {
+                    promise->set_value(task());
+                }
+            }
+            catch (...) {
+                promise->set_exception(std::current_exception());
+            }
+        }, func);
+
+        if (future.wait_for(std::chrono::milliseconds(int(timeout * 1000)))
+            != std::future_status::ready)
+        {
+            throw std::runtime_error(
+                "[runTaskSync] Timeout in function " + func
+            );
+        }
+
+        return future.get();
+    }
+
+    bool isAsyncioThread();
+
+    std::thread run_loop();
+    struct ev_loop* get_ev_loop();
+    void stop();
+    private:
+    static void executor(struct ev_loop *loop, ev_async *w, int revents);
+    struct ev_loop* ev;
+    ev_async async_watcher;
+    std::thread::id thread_id{};
+    mutable std::mutex thread_id_mutex;
+    static std::mutex _mutex;
+    static std::queue<std::function<void()>> func_queue;
+};
+
+#endif
+===../asyncio/asyncio.cpp===
+#include "include/asyncio.hpp"
+#include <exception>
+std::mutex Asyncio::_mutex;
+std::queue<std::function<void()>> Asyncio::func_queue;
+
+Asyncio::Asyncio(struct ev_loop* loop) : ev(loop) {
+    ev_async_init(&this->async_watcher, &Asyncio::executor);
+    this->async_watcher.data = this;
+    ev_async_start(this->ev, &this->async_watcher);
+}
+
+bool Asyncio::isAsyncioThread() {
+    std::lock_guard<std::mutex> lock(this->thread_id_mutex);
+    return std::this_thread::get_id() == this->thread_id;
+}
+
+Asyncio::~Asyncio() {
+    ev_async_stop(this->ev, &this->async_watcher);
+}
+
+std::thread Asyncio::run_loop() {
+    return std::thread([this]() {
+        {
+            std::lock_guard<std::mutex> lock(this->thread_id_mutex);
+            this->thread_id = std::this_thread::get_id();
+        }
+        ev_run(this->ev, 0);
+    });
+}
+
+void Asyncio::executor(struct ev_loop* loop, ev_async* w, int revents) {
+    std::queue<std::function<void()>> local_queue;
+    {
+        std::lock_guard<std::mutex> lock(_mutex);
+        std::swap(local_queue, func_queue);
+    }
+
+    while (!local_queue.empty()) {
+        auto task = std::move(local_queue.front());
+        local_queue.pop();
+        try { task(); }
+        catch (const std::exception& e) { console.PrintError(std::string("Asyncio task failed: ") + e.what()); }
+        catch (...) { console.PrintError("Asyncio task failed with an unknown exception"); }
+    }
+}
+
+void Asyncio::stop() {
+    this->runTaskAsync([loop = this->ev]() { ev_break(loop, EVBREAK_ALL); }, "Asyncio::stop()");
+}
+
+struct ev_loop* Asyncio::get_ev_loop() {
+    return this->ev;
+}
+
+===../utils/uuid.h===
+#ifndef H_UTILS
+#define H_UTILS
+#include <string>
+#include <uuid/uuid.h>
+
+namespace utils {
+    inline std::string GenerateUUID()
+    {
+        uuid_t uuid;
+        uuid_generate_random(uuid);
+
+        char uuid_str[37]{};
+        uuid_unparse_lower(uuid, uuid_str);
+
+        return std::string(uuid_str);
+    }
+}
+#endif

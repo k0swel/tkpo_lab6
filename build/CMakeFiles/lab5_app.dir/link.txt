@@ -1,0 +1,2 @@
+/usr/bin/ar qc liblab5_app.a CMakeFiles/lab5_app.dir/application/src/application.cpp.o
+/usr/bin/ranlib liblab5_app.a

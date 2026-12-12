@@ -1,0 +1,1 @@
+/usr/bin/c++ -Wl,--dependency-file=CMakeFiles/lab5.dir/link.d CMakeFiles/lab5.dir/main.cpp.o -o lab5  liblab5_app.a liblab5_core.a /usr/lib/libamqpcpp.so /usr/lib/x86_64-linux-gnu/libuuid.so liblab5_ev_loop.a libCONSOLE_LIB.a /usr/local/lib/libev.a liblab5_rabbitmq.a

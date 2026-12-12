@@ -1,0 +1,2 @@
+/usr/bin/ar qc liblab5_core.a CMakeFiles/lab5_core.dir/phone/src/phone.cpp.o CMakeFiles/lab5_core.dir/phone/src/repository/phone_repository.cpp.o CMakeFiles/lab5_core.dir/phone/src/states/blocked_state.cpp.o CMakeFiles/lab5_core.dir/phone/src/states/idle.cpp.o CMakeFiles/lab5_core.dir/phone/src/states/calling_state.cpp.o CMakeFiles/lab5_core.dir/phone/src/states/ringing_state.cpp.o CMakeFiles/lab5_core.dir/phone/src/states/talikng_state.cpp.o
+/usr/bin/ranlib liblab5_core.a

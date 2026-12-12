@@ -1,0 +1,2 @@
+/usr/bin/ar qc libCONSOLE_LIB.a CMakeFiles/CONSOLE_LIB.dir/beautiful_console/console.cpp.o
+/usr/bin/ranlib libCONSOLE_LIB.a
